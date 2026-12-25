@@ -1,0 +1,2177 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ExpertDL — Main List</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      /* Природно-зелёная палитра */
+      --green-dark: #14532d;
+      --green-primary: #15803d;
+      --green-accent: #16a34a;
+      --green-bright: #22c55e;
+      --green-mint: #bbf7d0;
+      --green-tint: #f0fdf4;
+
+      /* Плотные непрозрачные поверхности и чёткие границы */
+      --bg-page: #f3f7f5;
+      --surface-card: #ffffff;
+      --border-subtle: #cfe0d6;
+      --border-strong: #8fb39e;
+      --text-primary: #0f1f17;
+      --text-secondary: #2d4237;
+      --text-muted: #5c7568;
+      --input-bg: #f6faf7;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: var(--bg-page);
+      color: var(--text-primary);
+      min-height: 100vh;
+      line-height: 1.45;
+      overflow-x: hidden;
+      position: relative;
+    }
+
+    /* Фоновый слой с инженерной сеткой и эффектом пространственного искажения от квадратов */
+    .spatial-bg-layer {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 0;
+      overflow: hidden;
+    }
+
+    .spatial-grid-canvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    /* Плотная верхняя панель навигации без логотипа */
+    .top-bar-wrapper {
+      position: sticky;
+      top: 0;
+      z-index: 30;
+      background: #ffffff;
+      border-bottom: 2px solid var(--green-primary);
+      box-shadow: 0 3px 12px rgba(15, 31, 23, 0.07);
+    }
+
+    .top-nav {
+      max-width: 1060px;
+      margin: 0 auto;
+      padding: 0.9rem 1.25rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+      flex-wrap: wrap;
+    }
+
+    .nav-title {
+      font-size: 1.28rem;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      color: var(--text-primary);
+      text-transform: uppercase;
+      user-select: none;
+      cursor: default;
+    }
+
+    .nav-title span {
+      color: var(--green-accent);
+    }
+
+    .nav-right-group {
+      display: flex;
+      align-items: center;
+      gap: 0.65rem;
+      flex-wrap: wrap;
+    }
+
+    .nav-center-label {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.82rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--green-dark);
+      background: var(--green-tint);
+      border: 1.5px solid var(--green-accent);
+      border-radius: 8px;
+      padding: 0.32rem 0.9rem;
+    }
+
+    .admin-badge {
+      display: none;
+      align-items: center;
+      gap: 0.45rem;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.75rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      color: #ffffff;
+      background: var(--green-dark);
+      border-radius: 8px;
+      padding: 0.32rem 0.75rem;
+    }
+
+    body.admin-mode .admin-badge {
+      display: inline-flex;
+    }
+
+    .btn-strict {
+      background: var(--green-primary);
+      color: #ffffff;
+      border: 1px solid var(--green-dark);
+      padding: 0.52rem 1.05rem;
+      border-radius: 8px;
+      font-family: inherit;
+      font-size: 0.78rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      cursor: pointer;
+      transition: background 0.15s, transform 0.12s;
+    }
+
+    .btn-strict:hover {
+      background: var(--green-dark);
+      transform: translateY(-1px);
+    }
+
+    .btn-outline {
+      background: #ffffff;
+      color: var(--green-dark);
+      border: 1.5px solid var(--border-strong);
+      padding: 0.46rem 0.85rem;
+      border-radius: 8px;
+      font-family: inherit;
+      font-size: 0.75rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+
+    .btn-outline:hover {
+      background: var(--green-tint);
+      border-color: var(--green-primary);
+    }
+
+    /* Скрытая панель управления администратора */
+    .admin-toolbar {
+      display: none;
+      background: var(--green-tint);
+      border-bottom: 1.5px solid var(--border-strong);
+      padding: 0.65rem 1.25rem;
+    }
+
+    body.admin-mode .admin-toolbar {
+      display: block;
+    }
+
+    .admin-toolbar-inner {
+      max-width: 1060px;
+      margin: 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+      flex-wrap: wrap;
+    }
+
+    .db-status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.45rem;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.75rem;
+      font-weight: 700;
+      color: var(--green-dark);
+      background: #ffffff;
+      border: 1px solid var(--border-strong);
+      border-radius: 6px;
+      padding: 0.32rem 0.7rem;
+    }
+
+    .db-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--green-accent);
+    }
+
+    .admin-tools-buttons {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      flex-wrap: wrap;
+    }
+
+    /* Основной двухколоночный макет */
+    .main-layout {
+      position: relative;
+      z-index: 5;
+      max-width: 1060px;
+      margin: 1.5rem auto 4rem;
+      padding: 0 1.25rem;
+      display: grid;
+      grid-template-columns: 1fr 295px;
+      gap: 1.5rem;
+      align-items: start;
+    }
+
+    @media (max-width: 860px) {
+      .main-layout {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    /* Строка поиска */
+    .search-bar {
+      position: relative;
+      margin-bottom: 1.1rem;
+    }
+
+    .search-input {
+      width: 100%;
+      background: #ffffff;
+      border: 1.5px solid var(--border-strong);
+      border-radius: 10px;
+      padding: 0.7rem 1rem 0.7rem 2.55rem;
+      font-family: inherit;
+      font-size: 0.9rem;
+      font-weight: 500;
+      color: var(--text-primary);
+      outline: none;
+      box-shadow: 0 2px 6px rgba(15, 31, 23, 0.04);
+      transition: border-color 0.15s, box-shadow 0.15s;
+    }
+
+    .search-input:focus {
+      border-color: var(--green-primary);
+      box-shadow: 0 0 0 3px rgba(22, 163, 74, 0.15);
+    }
+
+    .search-icon {
+      position: absolute;
+      left: 0.9rem;
+      top: 50%;
+      transform: translateY(-50%);
+      color: var(--green-primary);
+      width: 17px;
+      height: 17px;
+      pointer-events: none;
+    }
+
+    /* Список 50 уровней */
+    .demon-list {
+      display: flex;
+      flex-direction: column;
+      gap: 0.9rem;
+    }
+
+    /* Непрозрачная сглаженная карточка уровня */
+    .demon-card {
+      background: #ffffff;
+      border: 1.5px solid var(--border-subtle);
+      border-left: 5px solid var(--green-accent);
+      border-radius: 12px;
+      padding: 0.95rem 1.15rem;
+      display: grid;
+      grid-template-columns: 58px 212px 1fr;
+      gap: 1.1rem;
+      align-items: center;
+      box-shadow: 0 4px 14px rgba(15, 31, 23, 0.06);
+      transition: border-color 0.15s, box-shadow 0.15s;
+    }
+
+    .demon-card:hover {
+      border-color: var(--border-strong);
+      border-left-color: var(--green-dark);
+      box-shadow: 0 6px 20px rgba(15, 31, 23, 0.1);
+    }
+
+    .demon-card.rank-top-1 { border-left-color: #b45309; }
+    .demon-card.rank-top-2 { border-left-color: #475569; }
+    .demon-card.rank-top-3 { border-left-color: #9a3412; }
+
+    @media (max-width: 650px) {
+      .demon-card {
+        grid-template-columns: 52px 1fr;
+      }
+      .thumb-wrapper {
+        grid-column: 1 / -1;
+        width: 100% !important;
+        height: 168px !important;
+      }
+      .demon-details {
+        grid-column: 1 / -1;
+      }
+    }
+
+    /* Сглаженный блок номера позиции */
+    .rank-cell {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 1.15rem;
+      font-weight: 800;
+      color: var(--text-primary);
+      text-align: center;
+      background: var(--input-bg);
+      border: 1.5px solid var(--border-subtle);
+      padding: 0.65rem 0.25rem;
+      border-radius: 10px;
+    }
+
+    .rank-top-1 .rank-cell { color: #b45309; border-color: #f59e0b; background: #fffbeb; }
+    .rank-top-2 .rank-cell { color: #334155; border-color: #94a3b8; background: #f8fafc; }
+    .rank-top-3 .rank-cell { color: #9a3412; border-color: #f97316; background: #fff7ed; }
+
+    /* Обложка уровня с адаптивной лаконичной рамкой */
+    .thumb-wrapper {
+      width: 212px;
+      height: 119px;
+      background: var(--input-bg);
+      border: 2.5px solid var(--frame-color, #15803d);
+      box-shadow: 0 0 0 2px var(--frame-glow, rgba(21, 128, 61, 0.14));
+      border-radius: 10px;
+      position: relative;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: border-color 0.25s ease, box-shadow 0.25s ease;
+    }
+
+    body.admin-mode .thumb-wrapper {
+      cursor: pointer;
+    }
+
+    .thumb-wrapper img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    .thumb-placeholder {
+      text-align: center;
+      color: var(--green-primary);
+      font-size: 0.74rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 0.35rem;
+      padding: 0.4rem;
+    }
+
+    .thumb-overlay-actions {
+      position: absolute;
+      inset: 0;
+      background: rgba(15, 31, 23, 0.82);
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 0.4rem;
+      opacity: 0;
+      transition: opacity 0.15s ease;
+    }
+
+    body.admin-mode .thumb-overlay-actions {
+      display: flex;
+    }
+
+    body.admin-mode .thumb-wrapper:hover .thumb-overlay-actions {
+      opacity: 1;
+    }
+
+    .thumb-btn {
+      background: #ffffff;
+      color: var(--text-primary);
+      border: 1px solid var(--border-strong);
+      padding: 0.32rem 0.7rem;
+      border-radius: 6px;
+      font-family: inherit;
+      font-size: 0.71rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+      cursor: pointer;
+      width: 138px;
+    }
+
+    .thumb-btn:hover {
+      background: var(--green-accent);
+      color: #ffffff;
+      border-color: var(--green-accent);
+    }
+
+    /* Текстовая часть карточки уровня */
+    .demon-details {
+      display: flex;
+      flex-direction: column;
+      gap: 0.48rem;
+      min-width: 0;
+    }
+
+    /* Режим просмотра: чистый заголовок уровня */
+    .view-level-name {
+      font-size: 1.15rem;
+      font-weight: 800;
+      color: var(--text-primary);
+      padding: 0.15rem 0.2rem;
+      word-break: break-word;
+    }
+
+    .view-level-name.is-empty {
+      color: var(--text-muted);
+      font-weight: 600;
+      font-style: italic;
+    }
+
+    .input-level-name {
+      width: 100%;
+      font-family: inherit;
+      font-size: 1.12rem;
+      font-weight: 800;
+      color: var(--text-primary);
+      background: #ffffff;
+      border: 1.5px solid var(--border-subtle);
+      border-radius: 6px;
+      padding: 0.24rem 0.5rem;
+      outline: none;
+      transition: border-color 0.15s, background 0.15s;
+    }
+
+    .input-level-name::placeholder {
+      color: var(--text-muted);
+      font-weight: 600;
+    }
+
+    .input-level-name:focus {
+      background: var(--input-bg);
+      border-color: var(--green-primary);
+    }
+
+    .meta-rows {
+      display: flex;
+      flex-direction: column;
+      gap: 0.35rem;
+    }
+
+    .meta-row {
+      display: flex;
+      align-items: center;
+      background: var(--input-bg);
+      border: 1px solid var(--border-subtle);
+      border-radius: 7px;
+      padding: 0.3rem 0.65rem;
+      transition: border-color 0.15s, background 0.15s;
+    }
+
+    body.admin-mode .meta-row:focus-within {
+      background: #ffffff;
+      border-color: var(--green-primary);
+    }
+
+    .meta-tag {
+      font-size: 0.74rem;
+      font-weight: 700;
+      color: var(--green-dark);
+      min-width: 102px;
+      white-space: nowrap;
+      user-select: none;
+    }
+
+    .view-inline-value {
+      font-size: 0.88rem;
+      font-weight: 700;
+      color: var(--text-primary);
+      word-break: break-word;
+    }
+
+    .view-inline-value.is-empty {
+      color: #8ba396;
+      font-weight: 500;
+    }
+
+    .input-inline {
+      flex: 1;
+      width: 100%;
+      min-width: 0;
+      border: none;
+      background: transparent;
+      font-family: inherit;
+      font-size: 0.88rem;
+      font-weight: 700;
+      color: var(--text-primary);
+      outline: none;
+    }
+
+    .input-inline::placeholder {
+      color: #8ba396;
+      font-weight: 500;
+    }
+
+    .card-bottom {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.5rem;
+      padding-top: 0.15rem;
+      flex-wrap: wrap;
+    }
+
+    .points-text {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.75rem;
+      font-weight: 700;
+      color: var(--text-secondary);
+    }
+
+    .card-actions-group {
+      display: flex;
+      align-items: center;
+      gap: 0.4rem;
+      flex-wrap: wrap;
+    }
+
+    .move-btn {
+      background: #ffffff;
+      border: 1px solid var(--border-strong);
+      border-radius: 6px;
+      color: var(--text-primary);
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.75rem;
+      font-weight: 800;
+      padding: 0.22rem 0.48rem;
+      cursor: pointer;
+      transition: all 0.12s;
+    }
+
+    .move-btn:hover {
+      background: var(--green-primary);
+      border-color: var(--green-primary);
+      color: #ffffff;
+    }
+
+    .victors-btn {
+      background: var(--green-tint);
+      border: 1px solid var(--green-accent);
+      border-radius: 6px;
+      color: var(--green-dark);
+      font-family: inherit;
+      font-size: 0.73rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+      padding: 0.24rem 0.65rem;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+
+    .victors-btn:hover {
+      background: var(--green-primary);
+      border-color: var(--green-primary);
+      color: #ffffff;
+    }
+
+    /* Непрозрачная сглаженная правая боковая панель */
+    .sidebar {
+      display: flex;
+      flex-direction: column;
+      gap: 1.25rem;
+      position: sticky;
+      top: 4.8rem;
+    }
+
+    body.admin-mode .sidebar {
+      top: 7.4rem;
+    }
+
+    .sidebar-panel {
+      background: #ffffff;
+      border: 1.5px solid var(--border-subtle);
+      border-top: 4px solid var(--green-primary);
+      border-radius: 12px;
+      padding: 1.15rem;
+      box-shadow: 0 4px 14px rgba(15, 31, 23, 0.06);
+    }
+
+    .sidebar-panel h3 {
+      font-size: 0.94rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--text-primary);
+      margin-bottom: 0.4rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .sidebar-desc {
+      font-size: 0.75rem;
+      color: var(--text-secondary);
+      margin-bottom: 0.85rem;
+      line-height: 1.4;
+    }
+
+    /* Сглаженная сетка навигации 1–50 */
+    .ruler-grid {
+      display: grid;
+      grid-template-columns: repeat(10, 1fr);
+      gap: 3px;
+    }
+
+    .ruler-btn {
+      background: var(--input-bg);
+      border: 1px solid var(--border-subtle);
+      border-radius: 4px;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.68rem;
+      font-weight: 700;
+      color: var(--text-secondary);
+      padding: 0.3rem 0;
+      cursor: pointer;
+      transition: all 0.12s;
+    }
+
+    .ruler-btn:hover {
+      background: var(--green-primary);
+      color: #ffffff;
+      border-color: var(--green-primary);
+    }
+
+    .ruler-btn.has-data {
+      background: var(--green-mint);
+      border-color: var(--green-accent);
+      color: var(--green-dark);
+    }
+
+    /* Поля команды листа */
+    .staff-section-title {
+      font-size: 0.73rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--green-dark);
+      margin: 0.85rem 0 0.4rem;
+      border-bottom: 1px solid var(--border-subtle);
+      padding-bottom: 0.25rem;
+    }
+
+    .staff-inputs {
+      display: flex;
+      flex-direction: column;
+      gap: 0.45rem;
+    }
+
+    .staff-view-item {
+      font-size: 0.84rem;
+      font-weight: 700;
+      color: var(--text-primary);
+      background: var(--input-bg);
+      border: 1px solid var(--border-subtle);
+      border-radius: 7px;
+      padding: 0.42rem 0.65rem;
+    }
+
+    .staff-view-empty {
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      font-style: italic;
+    }
+
+    .staff-input {
+      width: 100%;
+      font-family: inherit;
+      font-size: 0.84rem;
+      font-weight: 600;
+      color: var(--text-primary);
+      background: var(--input-bg);
+      border: 1px solid var(--border-subtle);
+      border-radius: 7px;
+      padding: 0.42rem 0.65rem;
+      outline: none;
+    }
+
+    .staff-input:focus {
+      border-color: var(--green-primary);
+      background: #ffffff;
+    }
+
+    /* Незаметная точка входа в админ-панель внизу страницы */
+    .discrete-footer {
+      position: relative;
+      z-index: 5;
+      max-width: 1060px;
+      margin: 0 auto 2.5rem;
+      padding: 0 1.25rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.74rem;
+      color: var(--text-muted);
+    }
+
+    .secret-admin-trigger {
+      background: none;
+      border: none;
+      color: var(--text-muted);
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.72rem;
+      cursor: pointer;
+      opacity: 0.55;
+      transition: opacity 0.15s, color 0.15s;
+    }
+
+    .secret-admin-trigger:hover {
+      opacity: 1;
+      color: var(--green-primary);
+    }
+
+    /* Плотные сглаженные модальные окна */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 31, 23, 0.65);
+      z-index: 100;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 1rem;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal-box {
+      background: #ffffff;
+      border: 1.5px solid var(--border-strong);
+      border-top: 4px solid var(--green-primary);
+      border-radius: 12px;
+      box-shadow: 0 16px 40px rgba(15, 31, 23, 0.28);
+      max-width: 520px;
+      width: 100%;
+      padding: 1.45rem;
+      position: relative;
+      max-height: 90vh;
+      overflow-y: auto;
+    }
+
+    .modal-close {
+      position: absolute;
+      top: 0.9rem;
+      right: 0.9rem;
+      background: var(--input-bg);
+      border: 1px solid var(--border-subtle);
+      border-radius: 6px;
+      width: 28px;
+      height: 28px;
+      font-weight: 700;
+      color: var(--text-primary);
+      cursor: pointer;
+    }
+
+    .modal-close:hover {
+      background: var(--green-primary);
+      color: #ffffff;
+    }
+
+    .modal-box h4 {
+      font-size: 1.05rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.02em;
+      margin-bottom: 0.65rem;
+    }
+
+    .modal-input-row {
+      display: flex;
+      gap: 0.5rem;
+      margin-bottom: 0.85rem;
+    }
+
+    .modal-input-row input,
+    .modal-field-group input {
+      flex: 1;
+      width: 100%;
+      padding: 0.48rem 0.7rem;
+      border: 1.5px solid var(--border-strong);
+      border-radius: 8px;
+      font-family: inherit;
+      font-size: 0.85rem;
+      outline: none;
+    }
+
+    .modal-field-group {
+      margin-bottom: 0.75rem;
+    }
+
+    .modal-field-group label {
+      display: block;
+      font-size: 0.74rem;
+      font-weight: 700;
+      color: var(--green-dark);
+      margin-bottom: 0.25rem;
+      text-transform: uppercase;
+    }
+
+    .guide-box {
+      background: var(--input-bg);
+      border: 1px solid var(--border-subtle);
+      border-radius: 8px;
+      padding: 0.85rem;
+      font-size: 0.8rem;
+      color: var(--text-secondary);
+      line-height: 1.5;
+      margin-bottom: 1rem;
+    }
+
+    .guide-box ol {
+      padding-left: 1.25rem;
+      margin-top: 0.4rem;
+    }
+
+    .guide-box li {
+      margin-bottom: 0.35rem;
+    }
+
+    .victor-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 0.45rem 0.65rem;
+      background: var(--input-bg);
+      border: 1px solid var(--border-subtle);
+      border-radius: 7px;
+      margin-bottom: 0.4rem;
+      font-size: 0.85rem;
+    }
+
+    .toast-notice {
+      position: fixed;
+      bottom: 1.25rem;
+      right: 1.25rem;
+      z-index: 200;
+      background: var(--green-dark);
+      color: #ffffff;
+      border: 1px solid var(--green-bright);
+      border-radius: 8px;
+      padding: 0.6rem 1rem;
+      font-size: 0.82rem;
+      font-weight: 700;
+      box-shadow: 0 8px 24px rgba(15, 31, 23, 0.25);
+      opacity: 0;
+      transform: translateY(10px);
+      pointer-events: none;
+      transition: opacity 0.2s, transform 0.2s;
+    }
+
+    .toast-notice.show {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Фоновый слой с компактным и деликатным пространственным искажением сетки -->
+  <div class="spatial-bg-layer">
+    <canvas class="spatial-grid-canvas" id="spatialGridCanvas"></canvas>
+  </div>
+
+  <!-- Верхняя панель навигации без логотипа -->
+  <div class="top-bar-wrapper">
+    <header class="top-nav">
+      <div class="nav-title" id="brandSecretTrigger" title="ExpertDL">Expert<span>DL</span></div>
+      <div class="nav-right-group">
+        <span class="admin-badge">Режим администратора</span>
+        <div class="nav-center-label">Main List • 1–50</div>
+      </div>
+    </header>
+
+    <!-- Скрытая панель инструментов администратора (появляется только после входа) -->
+    <div class="admin-toolbar">
+      <div class="admin-toolbar-inner">
+        <div class="db-status-pill">
+          <span class="db-dot"></span>
+          <span id="dbStatusText">БД: IndexedDB + database.json</span>
+        </div>
+        <div class="admin-tools-buttons">
+          <button type="button" class="btn-strict" id="exportDbJsonBtn">Скачать database.json</button>
+          <button type="button" class="btn-outline" id="importDbJsonBtn">Загрузить database.json</button>
+          <button type="button" class="btn-outline" id="openAdminHelpBtn">Настройки и инструкция</button>
+          <button type="button" class="btn-outline" id="exitAdminBtn">Выйти в режим просмотра</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Основной двухколоночный макет -->
+  <div class="main-layout">
+    <div>
+      <div class="search-bar">
+        <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+          <circle cx="11" cy="11" r="8"></circle>
+          <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+        </svg>
+        <input type="text" class="search-input" id="searchInput" placeholder="Поиск по названию, автору, верификатору или #номеру...">
+      </div>
+
+      <main class="demon-list" id="demonList"></main>
+    </div>
+
+    <aside class="sidebar">
+      <div class="sidebar-panel">
+        <h3>
+          <span>Разметка 1–50</span>
+          <span id="filledCountLabel" style="font-family: 'JetBrains Mono', monospace; font-size: 0.78rem; color: var(--green-primary);">0/50</span>
+        </h3>
+        <p class="sidebar-desc">Навигация по слотам Main-листа. Зелёным выделены заполненные позиции.</p>
+        <div class="ruler-grid" id="rulerGrid"></div>
+      </div>
+
+      <div class="sidebar-panel">
+        <h3>Администрация</h3>
+        <p class="sidebar-desc">Редакторы и помощники списка:</p>
+
+        <div class="staff-section-title">List Editors</div>
+        <div class="staff-inputs" id="editorsContainer"></div>
+
+        <div class="staff-section-title">List Helpers</div>
+        <div class="staff-inputs" id="helpersContainer"></div>
+      </div>
+    </aside>
+  </div>
+
+  <!-- Незаметный подвал со скрытым входом в админ-панель -->
+  <footer class="discrete-footer">
+    <span>ExpertDL • Main Demon List</span>
+    <button type="button" class="secret-admin-trigger" id="footerAdminBtn" title="Вход для редакторов (Ctrl + Shift + A)">• Staff Access</button>
+  </footer>
+
+  <!-- Скрытые inputs для файлов -->
+  <input type="file" id="hiddenFileInput" accept="image/*" style="display: none;">
+  <input type="file" id="hiddenDbImportInput" accept=".json,application/json" style="display: none;">
+
+  <!-- Модальное окно входа в скрытую админ-панель -->
+  <div class="modal-backdrop" id="adminLoginModal">
+    <div class="modal-box" style="max-width: 420px;">
+      <button type="button" class="modal-close" data-close="adminLoginModal">✕</button>
+      <h4>Доступ в админ-панель</h4>
+      <p class="sidebar-desc">Введите пароль редактора для разблокировки редактирования уровней и управления базой данных.</p>
+      <form id="adminLoginForm">
+        <div class="modal-field-group">
+          <label for="adminPasswordInput">Пароль администратора</label>
+          <input type="password" id="adminPasswordInput" placeholder="Введите пароль..." required>
+        </div>
+        <div id="loginErrorMsg" style="color: #dc2626; font-size: 0.78rem; font-weight: 700; margin-bottom: 0.65rem; display: none;">
+          Неверный пароль.
+        </div>
+        <div style="display: flex; justify-content: space-between; align-items: center; gap: 0.5rem;">
+          <span style="font-size: 0.72rem; color: var(--text-muted);">Пароль по умолчанию: <code>expert2026</code></span>
+          <button type="submit" class="btn-strict">Войти</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Модальное окно инструкции по работе с database.json и смене пароля -->
+  <div class="modal-backdrop" id="adminHelpModal">
+    <div class="modal-box" style="max-width: 520px;">
+      <button type="button" class="modal-close" data-close="adminHelpModal">✕</button>
+      <h4>Управление базой (database.json)</h4>
+
+      <div class="guide-box">
+        <strong>Как обновить сайт для всех посетителей:</strong>
+        <ol>
+          <li>Заполните нужные уровни, обложки и редакторов прямо здесь в админ-панели.</li>
+          <li>Нажмите зелёную кнопку <strong>«Скачать database.json»</strong> в верхней панели.</li>
+          <li>Положите скачанный файл <code>database.json</code> в папку с сайтом рядом с <code>index.html</code> (например, на GitHub Pages или Netlify).</li>
+          <li>При каждом открытии сайта все посетители автоматически увидят данные из вашего файла <code>database.json</code>.</li>
+        </ol>
+      </div>
+
+      <div class="staff-section-title">Смена пароля админ-панели</div>
+      <div class="modal-input-row" style="margin-bottom: 0;">
+        <input type="text" id="newAdminPassInput" placeholder="Новый пароль администратора...">
+        <button type="button" class="btn-outline" id="changeAdminPassBtn">Обновить пароль</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Модальное окно ссылки на обложку -->
+  <div class="modal-backdrop" id="coverUrlModal">
+    <div class="modal-box">
+      <button type="button" class="modal-close" data-close="coverUrlModal">✕</button>
+      <h4 id="coverModalTitle">Ссылка на обложку уровня #1</h4>
+      <p class="sidebar-desc">Вставьте прямую ссылку на изображение или превью видео:</p>
+      <div class="modal-input-row">
+        <input type="url" id="coverUrlInput" placeholder="https://...">
+        <button type="button" class="btn-strict" id="saveCoverUrlBtn">Сохранить</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Модальное окно для рекордов (Victors) -->
+  <div class="modal-backdrop" id="victorsModal">
+    <div class="modal-box">
+      <button type="button" class="modal-close" data-close="victorsModal">✕</button>
+      <h4 id="victorsModalTitle">Прошедшие уровень (100%)</h4>
+      <form class="modal-input-row" id="addVictorForm" style="display: none;">
+        <input type="text" id="victorInput" placeholder="Никнейм игрока..." required>
+        <button type="submit" class="btn-strict">Добавить</button>
+      </form>
+      <div id="victorsListContainer" style="max-height: 240px; overflow-y: auto;"></div>
+    </div>
+  </div>
+
+  <!-- Уведомление -->
+  <div class="toast-notice" id="toastNotice">Сохранено</div>
+
+  <!-- Блок встроенных данных -->
+  <script id="embedded-list-data" type="application/json">null</script>
+
+  <script>
+    const LEGACY_STORAGE_KEY = 'expertdl_pointercrate_v1';
+    const ADMIN_PASS_KEY = 'expertdl_admin_pass_v1';
+    const DB_NAME = 'ExpertDL_Database';
+    const DB_STORE = 'list_store';
+    const DB_RECORD_KEY = 'main_50_state';
+
+    let isAdmin = false;
+    let dbInstance = null;
+    let appState = createEmptyState();
+    let currentEditingRank = null;
+    let searchQuery = '';
+    let saveDebounceTimer = null;
+
+    function showToast(msg) {
+      const el = document.getElementById('toastNotice');
+      if (!el) return;
+      el.textContent = msg;
+      el.classList.add('show');
+      clearTimeout(el._timer);
+      el._timer = setTimeout(() => el.classList.remove('show'), 2200);
+    }
+
+    function createEmptyState() {
+      return {
+        editors: ['', '', '', ''],
+        helpers: ['', ''],
+        levels: Array.from({ length: 50 }, (_, idx) => {
+          const rank = idx + 1;
+          const maxPts = (350 * Math.pow(0.962, idx)).toFixed(2);
+          const minPts = (maxPts * 0.1).toFixed(2);
+          return {
+            rank,
+            name: '',
+            publisher: '',
+            verifier: '',
+            cover: '',
+            maxPts,
+            minPts,
+            victors: []
+          };
+        })
+      };
+    }
+
+    function recalculatePoints(levelsArray) {
+      return levelsArray.map((item, idx) => {
+        const rank = idx + 1;
+        const maxPts = (350 * Math.pow(0.962, idx)).toFixed(2);
+        const minPts = (maxPts * 0.1).toFixed(2);
+        return {
+          ...item,
+          rank,
+          maxPts,
+          minPts,
+          victors: Array.isArray(item.victors) ? item.victors : []
+        };
+      });
+    }
+
+    // ==========================================
+    // 1. БАЗА ДАННЫХ: АВТОЗАГРУЗКА database.json + IndexedDB
+    // ==========================================
+    function openDatabase() {
+      return new Promise((resolve) => {
+        if (!window.indexedDB) {
+          resolve(null);
+          return;
+        }
+        const request = indexedDB.open(DB_NAME, 1);
+        request.onupgradeneeded = (e) => {
+          const db = e.target.result;
+          if (!db.objectStoreNames.contains(DB_STORE)) {
+            db.createObjectStore(DB_STORE);
+          }
+        };
+        request.onsuccess = (e) => {
+          dbInstance = e.target.result;
+          resolve(dbInstance);
+        };
+        request.onerror = () => resolve(null);
+      });
+    }
+
+    function readFromIndexedDB() {
+      return new Promise((resolve) => {
+        if (!dbInstance) {
+          resolve(null);
+          return;
+        }
+        try {
+          const tx = dbInstance.transaction(DB_STORE, 'readonly');
+          const store = tx.objectStore(DB_STORE);
+          const req = store.get(DB_RECORD_KEY);
+          req.onsuccess = () => resolve(req.result || null);
+          req.onerror = () => resolve(null);
+        } catch (e) {
+          resolve(null);
+        }
+      });
+    }
+
+    function writeToIndexedDB(data) {
+      return new Promise((resolve) => {
+        if (!dbInstance) {
+          resolve(false);
+          return;
+        }
+        try {
+          const tx = dbInstance.transaction(DB_STORE, 'readwrite');
+          const store = tx.objectStore(DB_STORE);
+          store.put(data, DB_RECORD_KEY);
+          tx.oncomplete = () => resolve(true);
+          tx.onerror = () => resolve(false);
+        } catch (e) {
+          resolve(false);
+        }
+      });
+    }
+
+    // Автоматическая загрузка общего файла database.json, если он лежит рядом с index.html на хостинге
+    async function fetchStaticDatabaseJson() {
+      if (window.location.protocol === 'file:') return null;
+      try {
+        const res = await fetch(`./database.json?t=${Date.now()}`, { cache: 'no-store' });
+        if (!res.ok) return null;
+        const parsed = await res.json();
+        if (parsed && Array.isArray(parsed.levels) && parsed.levels.length === 50) {
+          return parsed;
+        }
+      } catch (e) {}
+      return null;
+    }
+
+    async function initializeDataFromDatabase() {
+      await openDatabase();
+      const statusText = document.getElementById('dbStatusText');
+
+      // 1. Приоритет для посетителей на хостинге: файл database.json рядом с index.html
+      const remoteJson = await fetchStaticDatabaseJson();
+      if (remoteJson) {
+        appState = {
+          editors: Array.isArray(remoteJson.editors) ? remoteJson.editors : ['', '', '', ''],
+          helpers: Array.isArray(remoteJson.helpers) ? remoteJson.helpers : ['', ''],
+          levels: recalculatePoints(remoteJson.levels)
+        };
+        await writeToIndexedDB(appState);
+        if (statusText) statusText.textContent = 'БД: database.json (Подключён)';
+        return;
+      }
+
+      // 2. Локальное хранилище IndexedDB (черновики редактора в браузере)
+      const idbData = await readFromIndexedDB();
+      if (idbData && Array.isArray(idbData.levels) && idbData.levels.length === 50) {
+        appState = {
+          editors: Array.isArray(idbData.editors) ? idbData.editors : ['', '', '', ''],
+          helpers: Array.isArray(idbData.helpers) ? idbData.helpers : ['', ''],
+          levels: recalculatePoints(idbData.levels)
+        };
+        if (statusText) statusText.textContent = 'БД: Локальная (IndexedDB)';
+        return;
+      }
+
+      // 3. Миграция из старого localStorage
+      const legacyKeys = ['expertdl_pointercrate_v1', 'expertdl_custom_glass_v1', 'expertdl_main_50_data_v1'];
+      for (const key of legacyKeys) {
+        const saved = localStorage.getItem(key);
+        if (saved) {
+          try {
+            const parsed = JSON.parse(saved);
+            if (parsed && Array.isArray(parsed.levels) && parsed.levels.length === 50) {
+              appState = {
+                editors: Array.isArray(parsed.editors) ? parsed.editors : ['', '', '', ''],
+                helpers: Array.isArray(parsed.helpers) ? parsed.helpers : ['', ''],
+                levels: recalculatePoints(parsed.levels)
+              };
+              await writeToIndexedDB(appState);
+              return;
+            }
+          } catch (e) {}
+        }
+      }
+
+      // 4. Встроенный JSON-блок
+      const embeddedScript = document.getElementById('embedded-list-data');
+      if (embeddedScript && embeddedScript.textContent.trim() !== 'null') {
+        try {
+          const parsed = JSON.parse(embeddedScript.textContent);
+          if (parsed && Array.isArray(parsed.levels) && parsed.levels.length === 50) {
+            appState = parsed;
+            await writeToIndexedDB(appState);
+            return;
+          }
+        } catch (e) {}
+      }
+
+      await writeToIndexedDB(appState);
+    }
+
+    function saveState() {
+      updateRulerHighlights();
+      clearTimeout(saveDebounceTimer);
+      saveDebounceTimer = setTimeout(async () => {
+        await writeToIndexedDB(appState);
+        try {
+          localStorage.setItem(LEGACY_STORAGE_KEY, JSON.stringify(appState));
+        } catch (e) {}
+      }, 250);
+    }
+
+    // ==========================================
+    // 2. СКРЫТАЯ АДМИН-ПАНЕЛЬ И РЕЖИМ ПРОСМОТРА
+    // ==========================================
+    function getAdminPassword() {
+      return localStorage.getItem(ADMIN_PASS_KEY) || 'expert2026';
+    }
+
+    function setAdminMode(enabled) {
+      isAdmin = enabled;
+      document.body.classList.toggle('admin-mode', enabled);
+      renderSidebarStaff();
+      renderDemonList();
+      if (enabled) {
+        showToast('Админ-панель активирована');
+      } else {
+        showToast('Переключено в режим просмотра');
+      }
+    }
+
+    document.getElementById('footerAdminBtn').addEventListener('click', () => {
+      if (isAdmin) {
+        setAdminMode(false);
+      } else {
+        document.getElementById('adminPasswordInput').value = '';
+        document.getElementById('loginErrorMsg').style.display = 'none';
+        openModal('adminLoginModal');
+      }
+    });
+
+    let titleClickCount = 0;
+    let titleClickTimer = null;
+    document.getElementById('brandSecretTrigger').addEventListener('click', () => {
+      titleClickCount++;
+      clearTimeout(titleClickTimer);
+      titleClickTimer = setTimeout(() => { titleClickCount = 0; }, 700);
+      if (titleClickCount >= 3) {
+        titleClickCount = 0;
+        if (!isAdmin) {
+          document.getElementById('adminPasswordInput').value = '';
+          document.getElementById('loginErrorMsg').style.display = 'none';
+          openModal('adminLoginModal');
+        }
+      }
+    });
+
+    document.addEventListener('keydown', (e) => {
+      if ((e.ctrlKey && e.shiftKey && (e.key === 'A' || e.key === 'Ф')) || (e.altKey && (e.key === 'a' || e.key === 'ф'))) {
+        e.preventDefault();
+        if (isAdmin) {
+          setAdminMode(false);
+        } else {
+          document.getElementById('adminPasswordInput').value = '';
+          document.getElementById('loginErrorMsg').style.display = 'none';
+          openModal('adminLoginModal');
+        }
+      }
+    });
+
+    document.getElementById('adminLoginForm').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const entered = document.getElementById('adminPasswordInput').value;
+      if (entered === getAdminPassword()) {
+        closeModal('adminLoginModal');
+        setAdminMode(true);
+      } else {
+        document.getElementById('loginErrorMsg').style.display = 'block';
+      }
+    });
+
+    document.getElementById('exitAdminBtn').addEventListener('click', () => {
+      setAdminMode(false);
+    });
+
+    document.getElementById('openAdminHelpBtn').addEventListener('click', () => {
+      openModal('adminHelpModal');
+    });
+
+    document.getElementById('changeAdminPassBtn').addEventListener('click', () => {
+      const newPass = document.getElementById('newAdminPassInput').value.trim();
+      if (newPass.length < 4) {
+        showToast('Пароль должен быть не короче 4 символов');
+        return;
+      }
+      localStorage.setItem(ADMIN_PASS_KEY, newPass);
+      document.getElementById('newAdminPassInput').value = '';
+      showToast('Пароль администратора обновлён');
+    });
+
+    // Скачивание файла database.json
+    document.getElementById('exportDbJsonBtn').addEventListener('click', () => {
+      const blob = new Blob([JSON.stringify(appState, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'database.json';
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      showToast('Файл database.json скачан');
+    });
+
+    // Загрузка файла database.json с компьютера
+    const hiddenDbImportInput = document.getElementById('hiddenDbImportInput');
+    document.getElementById('importDbJsonBtn').addEventListener('click', () => {
+      hiddenDbImportInput.value = '';
+      hiddenDbImportInput.click();
+    });
+
+    hiddenDbImportInput.addEventListener('change', (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = async (ev) => {
+        try {
+          const parsed = JSON.parse(ev.target.result);
+          if (parsed && Array.isArray(parsed.levels) && parsed.levels.length === 50) {
+            appState = {
+              editors: Array.isArray(parsed.editors) ? parsed.editors : ['', '', '', ''],
+              helpers: Array.isArray(parsed.helpers) ? parsed.helpers : ['', ''],
+              levels: recalculatePoints(parsed.levels)
+            };
+            await writeToIndexedDB(appState);
+            renderRuler();
+            renderSidebarStaff();
+            renderDemonList();
+            showToast('База данных загружена из файла');
+          } else {
+            showToast('Неверный формат файла database.json');
+          }
+        } catch (err) {
+          showToast('Ошибка чтения файла database.json');
+        }
+      };
+      reader.readAsText(file);
+    });
+
+    // ==========================================
+    // 3. ФОНОВОЕ ПРОСТРАНСТВЕННОЕ ИСКАЖЕНИЕ
+    // ==========================================
+    function initSpatialWarpBackground() {
+      const canvas = document.getElementById('spatialGridCanvas');
+      if (!canvas) return;
+      const ctx = canvas.getContext('2d');
+
+      let width = 0;
+      let height = 0;
+      let dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+      const palette = [
+        { fill: 'rgba(21, 128, 61, 0.14)', stroke: 'rgba(21, 128, 61, 0.30)' },
+        { fill: 'rgba(22, 163, 74, 0.17)', stroke: 'rgba(22, 163, 74, 0.32)' },
+        { fill: 'rgba(34, 197, 94, 0.19)', stroke: 'rgba(22, 163, 74, 0.28)' },
+        { fill: 'rgba(74, 222, 128, 0.22)', stroke: 'rgba(21, 128, 61, 0.24)' },
+        { fill: 'rgba(187, 247, 208, 0.40)', stroke: 'rgba(22, 163, 74, 0.25)' }
+      ];
+
+      const squares = Array.from({ length: 22 }, (_, i) => {
+        let baseXRatio;
+        if (i % 3 === 0) {
+          baseXRatio = 0.02 + ((i * 7) % 18) / 100;
+        } else if (i % 3 === 1) {
+          baseXRatio = 0.80 + ((i * 5) % 18) / 100;
+        } else {
+          baseXRatio = 0.18 + ((i * 13) % 64) / 100;
+        }
+
+        const size = 26 + ((i * 11) % 38);
+        return {
+          baseXRatio,
+          baseYRatio: ((i * 17) % 94) / 100 + 0.03,
+          size,
+          ampX: 26 + (i % 32),
+          ampY: 30 + (i % 38),
+          speed: 0.00042 + (i % 7) * 0.00007,
+          phaseX: i * 1.15,
+          phaseY: i * 0.85,
+          rotSpeed: (i % 2 === 0 ? 1 : -1) * (0.0003 + (i % 5) * 0.00006),
+          baseRot: (i * 0.4) % (Math.PI * 2),
+          strength: 8.5 + (size * 0.16),
+          radius: size * 1.65 + 28,
+          twist: (i % 2 === 0 ? 1 : -1) * 0.18,
+          style: palette[i % palette.length]
+        };
+      });
+
+      function resize() {
+        width = window.innerWidth;
+        height = window.innerHeight;
+        canvas.width = width * dpr;
+        canvas.height = height * dpr;
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      }
+
+      window.addEventListener('resize', resize);
+      resize();
+
+      function drawRoundedSquare(x, y, size, angle, radius, fill, stroke) {
+        ctx.save();
+        ctx.translate(x, y);
+        ctx.rotate(angle);
+        const half = size / 2;
+        const r = Math.min(radius, half);
+
+        ctx.beginPath();
+        ctx.moveTo(-half + r, -half);
+        ctx.lineTo(half - r, -half);
+        ctx.quadraticCurveTo(half, -half, half, -half + r);
+        ctx.lineTo(half, half - r);
+        ctx.quadraticCurveTo(half, half, half - r, half);
+        ctx.lineTo(-half + r, half);
+        ctx.quadraticCurveTo(-half, half, -half, half - r);
+        ctx.lineTo(-half, -half + r);
+        ctx.quadraticCurveTo(-half, -half, -half + r, -half);
+        ctx.closePath();
+
+        ctx.fillStyle = fill;
+        ctx.fill();
+        ctx.lineWidth = 1.15;
+        ctx.strokeStyle = stroke;
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      function strokeSmoothCurve(points) {
+        if (points.length < 2) return;
+        ctx.beginPath();
+        ctx.moveTo(points[0][0], points[0][1]);
+        for (let i = 1; i < points.length - 1; i++) {
+          const midX = (points[i][0] + points[i + 1][0]) * 0.5;
+          const midY = (points[i][1] + points[i + 1][1]) * 0.5;
+          ctx.quadraticCurveTo(points[i][0], points[i][1], midX, midY);
+        }
+        const last = points[points.length - 1];
+        ctx.lineTo(last[0], last[1]);
+        ctx.stroke();
+      }
+
+      function render(time) {
+        ctx.clearRect(0, 0, width, height);
+
+        const activeBodies = squares.map(sq => {
+          const vx = Math.cos(time * sq.speed + sq.phaseX) * sq.ampX * sq.speed * 1000;
+          const vy = -Math.sin(time * sq.speed * 0.9 + sq.phaseY) * sq.ampY * sq.speed * 900;
+          const cx = sq.baseXRatio * width + Math.sin(time * sq.speed + sq.phaseX) * sq.ampX;
+          const cy = sq.baseYRatio * height + Math.cos(time * sq.speed * 0.9 + sq.phaseY) * sq.ampY;
+          const angle = sq.baseRot + Math.sin(time * sq.rotSpeed + sq.phaseX) * 0.45;
+          return { ...sq, cx, cy, vx, vy, angle };
+        });
+
+        function warpPoint(px, py) {
+          let ox = 0;
+          let oy = 0;
+          for (let i = 0; i < activeBodies.length; i++) {
+            const b = activeBodies[i];
+            const dx = px - b.cx;
+            const dy = py - b.cy;
+            const distSq = dx * dx + dy * dy;
+            const maxR = b.radius;
+
+            if (distSq < maxR * maxR && distSq > 0.001) {
+              const dist = Math.sqrt(distSq);
+              const t = 1 - dist / maxR;
+              const smoothFalloff = t * t * t * (t * (t * 6 - 15) + 10);
+
+              const radialPull = b.strength * smoothFalloff * (dist / (dist + 18));
+              const nx = dx / dist;
+              const ny = dy / dist;
+
+              const swirl = b.strength * b.twist * smoothFalloff * Math.sin(t * Math.PI);
+              const tx = -ny;
+              const ty = nx;
+
+              const dragX = b.vx * smoothFalloff * 0.18;
+              const dragY = b.vy * smoothFalloff * 0.18;
+
+              ox += -nx * radialPull + tx * swirl + dragX;
+              oy += -ny * radialPull + ty * swirl + dragY;
+            }
+          }
+          return [px + ox, py + oy];
+        }
+
+        const step = 36;
+        const subStep = 10;
+
+        ctx.strokeStyle = 'rgba(21, 128, 61, 0.038)';
+        ctx.lineWidth = 1;
+        for (let x = step / 2; x <= width + step; x += step) {
+          const pts = [];
+          for (let y = -subStep; y <= height + subStep * 2; y += subStep) {
+            pts.push(warpPoint(x, y));
+          }
+          strokeSmoothCurve(pts);
+        }
+        for (let y = step / 2; y <= height + step; y += step) {
+          const pts = [];
+          for (let x = -subStep; x <= width + subStep * 2; x += subStep) {
+            pts.push(warpPoint(x, y));
+          }
+          strokeSmoothCurve(pts);
+        }
+
+        ctx.strokeStyle = 'rgba(21, 128, 61, 0.105)';
+        ctx.lineWidth = 1.1;
+        for (let x = 0; x <= width + step; x += step) {
+          const pts = [];
+          for (let y = -subStep; y <= height + subStep * 2; y += subStep) {
+            pts.push(warpPoint(x, y));
+          }
+          strokeSmoothCurve(pts);
+        }
+        for (let y = 0; y <= height + step; y += step) {
+          const pts = [];
+          for (let x = -subStep; x <= width + subStep * 2; x += subStep) {
+            pts.push(warpPoint(x, y));
+          }
+          strokeSmoothCurve(pts);
+        }
+
+        for (let i = 0; i < activeBodies.length; i++) {
+          const b = activeBodies[i];
+
+          const grad = ctx.createRadialGradient(b.cx, b.cy, b.size * 0.25, b.cx, b.cy, b.radius * 0.9);
+          grad.addColorStop(0, 'rgba(22, 163, 74, 0.10)');
+          grad.addColorStop(0.6, 'rgba(34, 197, 94, 0.03)');
+          grad.addColorStop(1, 'rgba(34, 197, 94, 0)');
+          ctx.fillStyle = grad;
+          ctx.beginPath();
+          ctx.arc(b.cx, b.cy, b.radius * 0.9, 0, Math.PI * 2);
+          ctx.fill();
+
+          drawRoundedSquare(b.cx, b.cy, b.size, b.angle, 8, b.style.fill, b.style.stroke);
+        }
+
+        requestAnimationFrame(render);
+      }
+
+      requestAnimationFrame(render);
+    }
+
+    // ==========================================
+    // 4. АДАПТИВНАЯ РАМКА ОБЛОЖКИ ПО ЯРКОСТИ И ЦВЕТУ
+    // ==========================================
+    function applyDominantFrameColor(imgElement, wrapperElement, coverSrc) {
+      const fallbackColor = '#15803d';
+      const fallbackGlow = 'rgba(21, 128, 61, 0.14)';
+
+      if (!imgElement || !wrapperElement) return;
+
+      function analyzeImagePixels(sourceImg) {
+        const sampleCanvas = document.createElement('canvas');
+        const sCtx = sampleCanvas.getContext('2d');
+        sampleCanvas.width = 64;
+        sampleCanvas.height = 36;
+        sCtx.drawImage(sourceImg, 0, 0, 64, 36);
+
+        const data = sCtx.getImageData(0, 0, 64, 36).data;
+        const buckets = new Map();
+        let totalLum = 0;
+        let totalR = 0, totalG = 0, totalB = 0, count = 0;
+
+        for (let i = 0; i < data.length; i += 4) {
+          const a = data[i + 3];
+          if (a < 128) continue;
+
+          const r = data[i];
+          const g = data[i + 1];
+          const b = data[i + 2];
+
+          const pixelLum = 0.2126 * r + 0.7152 * g + 0.0722 * b;
+          totalLum += pixelLum;
+          totalR += r;
+          totalG += g;
+          totalB += b;
+          count++;
+
+          const qr = Math.round(r / 20) * 20;
+          const qg = Math.round(g / 20) * 20;
+          const qb = Math.round(b / 20) * 20;
+
+          const max = Math.max(r, g, b);
+          const min = Math.min(r, g, b);
+          const sat = max === 0 ? 0 : (max - min) / max;
+
+          const weight = 1 + sat * 2.2;
+          const key = `${qr},${qg},${qb}`;
+          const entry = buckets.get(key) || { weight: 0, r: 0, g: 0, b: 0, n: 0 };
+          entry.weight += weight;
+          entry.r += r;
+          entry.g += g;
+          entry.b += b;
+          entry.n += 1;
+          buckets.set(key, entry);
+        }
+
+        if (count === 0) return null;
+
+        let domR = totalR / count;
+        let domG = totalG / count;
+        let domB = totalB / count;
+
+        if (buckets.size > 0) {
+          let best = null;
+          for (const entry of buckets.values()) {
+            if (!best || entry.weight > best.weight) {
+              best = entry;
+            }
+          }
+          domR = best.r / best.n;
+          domG = best.g / best.n;
+          domB = best.b / best.n;
+        }
+
+        const avgBrightness = (totalLum / count) / 255;
+        const darkenFactor = Math.max(0.22, Math.min(0.78, 0.85 - avgBrightness * 0.72));
+
+        let frameR = Math.round(domR * darkenFactor);
+        let frameG = Math.round(domG * darkenFactor);
+        let frameB = Math.round(domB * darkenFactor);
+
+        const targetMaxLum = Math.max(38, Math.round(118 - avgBrightness * 78));
+        const currentLum = 0.2126 * frameR + 0.7152 * frameG + 0.0722 * frameB;
+
+        if (currentLum > targetMaxLum && currentLum > 0) {
+          const ratio = targetMaxLum / currentLum;
+          frameR = Math.round(frameR * ratio);
+          frameG = Math.round(frameG * ratio);
+          frameB = Math.round(frameB * ratio);
+        } else if (avgBrightness < 0.22 && currentLum < 32 && currentLum > 0) {
+          const boost = 34 / currentLum;
+          frameR = Math.min(255, Math.round(frameR * boost));
+          frameG = Math.min(255, Math.round(frameG * boost));
+          frameB = Math.min(255, Math.round(frameB * boost));
+        }
+
+        return {
+          color: `rgb(${frameR}, ${frameG}, ${frameB})`,
+          glow: `rgba(${frameR}, ${frameG}, ${frameB}, 0.24)`
+        };
+      }
+
+      const runAnalysis = () => {
+        try {
+          const result = analyzeImagePixels(imgElement);
+          if (result) {
+            wrapperElement.style.setProperty('--frame-color', result.color);
+            wrapperElement.style.setProperty('--frame-glow', result.glow);
+            return;
+          }
+        } catch (e) {}
+
+        if (coverSrc && coverSrc.startsWith('http')) {
+          const proxyImg = new Image();
+          proxyImg.crossOrigin = 'anonymous';
+          proxyImg.onload = () => {
+            try {
+              const result = analyzeImagePixels(proxyImg);
+              if (result) {
+                wrapperElement.style.setProperty('--frame-color', result.color);
+                wrapperElement.style.setProperty('--frame-glow', result.glow);
+                return;
+              }
+            } catch (err) {}
+            wrapperElement.style.setProperty('--frame-color', fallbackColor);
+            wrapperElement.style.setProperty('--frame-glow', fallbackGlow);
+          };
+          proxyImg.onerror = () => {
+            wrapperElement.style.setProperty('--frame-color', fallbackColor);
+            wrapperElement.style.setProperty('--frame-glow', fallbackGlow);
+          };
+          proxyImg.src = `https://images.weserv.nl/?url=${encodeURIComponent(coverSrc)}&w=80&output=png`;
+        } else {
+          wrapperElement.style.setProperty('--frame-color', fallbackColor);
+          wrapperElement.style.setProperty('--frame-glow', fallbackGlow);
+        }
+      };
+
+      if (imgElement.complete && imgElement.naturalWidth > 0) {
+        runAnalysis();
+      } else {
+        imgElement.addEventListener('load', runAnalysis, { once: true });
+      }
+    }
+
+    // ==========================================
+    // 5. ОТРИСОВКА ИНТЕРФЕЙСА (ПРОСМОТР vs АДМИН)
+    // ==========================================
+    function renderRuler() {
+      const ruler = document.getElementById('rulerGrid');
+      ruler.innerHTML = '';
+      appState.levels.forEach(lvl => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'ruler-btn';
+        btn.id = `ruler-${lvl.rank}`;
+        btn.textContent = lvl.rank;
+        btn.addEventListener('click', () => {
+          if (searchQuery !== '') {
+            searchQuery = '';
+            document.getElementById('searchInput').value = '';
+            renderDemonList();
+          }
+          const el = document.getElementById(`card-${lvl.rank}`);
+          if (el) {
+            el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          }
+        });
+        ruler.appendChild(btn);
+      });
+      updateRulerHighlights();
+    }
+
+    function updateRulerHighlights() {
+      let filledCount = 0;
+      appState.levels.forEach(lvl => {
+        const filled = Boolean(lvl.name.trim() || lvl.publisher.trim() || lvl.verifier.trim() || lvl.cover.trim());
+        if (filled) filledCount++;
+        const btn = document.getElementById(`ruler-${lvl.rank}`);
+        if (btn) {
+          btn.classList.toggle('has-data', filled);
+        }
+      });
+      const label = document.getElementById('filledCountLabel');
+      if (label) label.textContent = `${filledCount}/50`;
+    }
+
+    function renderSidebarStaff() {
+      const edContainer = document.getElementById('editorsContainer');
+      const hpContainer = document.getElementById('helpersContainer');
+
+      if (isAdmin) {
+        edContainer.innerHTML = appState.editors.map((val, i) => `
+          <input type="text" class="staff-input" placeholder="Editor #${i + 1}" value="${escapeHtml(val)}" data-staff="editors" data-idx="${i}">
+        `).join('');
+
+        hpContainer.innerHTML = appState.helpers.map((val, i) => `
+          <input type="text" class="staff-input" placeholder="Helper #${i + 1}" value="${escapeHtml(val)}" data-staff="helpers" data-idx="${i}">
+        `).join('');
+      } else {
+        const filledEditors = appState.editors.map(s => s.trim()).filter(Boolean);
+        const filledHelpers = appState.helpers.map(s => s.trim()).filter(Boolean);
+
+        edContainer.innerHTML = filledEditors.length
+          ? filledEditors.map(name => `<div class="staff-view-item">${escapeHtml(name)}</div>`).join('')
+          : `<div class="staff-view-empty">Не назначены</div>`;
+
+        hpContainer.innerHTML = filledHelpers.length
+          ? filledHelpers.map(name => `<div class="staff-view-item">${escapeHtml(name)}</div>`).join('')
+          : `<div class="staff-view-empty">Не назначены</div>`;
+      }
+    }
+
+    document.querySelector('.sidebar').addEventListener('input', (e) => {
+      if (!isAdmin) return;
+      const target = e.target;
+      if (target.dataset.staff) {
+        const group = target.dataset.staff;
+        const idx = Number(target.dataset.idx);
+        appState[group][idx] = target.value;
+        saveState();
+      }
+    });
+
+    function moveLevel(rank, direction) {
+      const idx = rank - 1;
+      const targetIdx = idx + direction;
+      if (targetIdx < 0 || targetIdx >= appState.levels.length) return;
+
+      const temp = appState.levels[idx];
+      appState.levels[idx] = appState.levels[targetIdx];
+      appState.levels[targetIdx] = temp;
+
+      appState.levels = recalculatePoints(appState.levels);
+      saveState();
+      renderRuler();
+      renderDemonList();
+    }
+
+    function renderDemonList() {
+      const listContainer = document.getElementById('demonList');
+      listContainer.innerHTML = '';
+
+      const q = searchQuery.toLowerCase().trim();
+      const filtered = appState.levels.filter(lvl => {
+        if (!q) return true;
+        return (
+          lvl.name.toLowerCase().includes(q) ||
+          lvl.publisher.toLowerCase().includes(q) ||
+          lvl.verifier.toLowerCase().includes(q) ||
+          `#${lvl.rank}` === q ||
+          String(lvl.rank) === q
+        );
+      });
+
+      if (filtered.length === 0) {
+        listContainer.innerHTML = `
+          <div style="background: #ffffff; border: 1.5px solid var(--border-strong); border-radius: 12px; padding: 1.75rem; text-align: center; color: var(--text-secondary); font-weight: 600;">
+            По вашему запросу ничего не найдено.
+          </div>
+        `;
+        return;
+      }
+
+      filtered.forEach(lvl => {
+        const card = document.createElement('article');
+        const topClass = lvl.rank === 1 ? 'rank-top-1' : lvl.rank === 2 ? 'rank-top-2' : lvl.rank === 3 ? 'rank-top-3' : '';
+        card.className = `demon-card ${topClass}`.trim();
+        card.id = `card-${lvl.rank}`;
+
+        const coverContent = lvl.cover
+          ? `<img src="${escapeHtml(lvl.cover)}" alt="Обложка #${lvl.rank}">`
+          : `<div class="thumb-placeholder">
+               <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                 <rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect>
+                 <circle cx="8.5" cy="8.5" r="1.5"></circle>
+                 <polyline points="21 15 16 10 5 21"></polyline>
+               </svg>
+               <span>Обложка #${lvl.rank}</span>
+             </div>`;
+
+        const detailsHtml = isAdmin
+          ? `
+            <input
+              type="text"
+              class="input-level-name"
+              placeholder="Название уровня #${lvl.rank}..."
+              value="${escapeHtml(lvl.name)}"
+              data-rank="${lvl.rank}"
+              data-field="name"
+            >
+
+            <div class="meta-rows">
+              <div class="meta-row">
+                <span class="meta-tag">Создатель:</span>
+                <input
+                  type="text"
+                  class="input-inline"
+                  placeholder="Введите имя автора..."
+                  value="${escapeHtml(lvl.publisher)}"
+                  data-rank="${lvl.rank}"
+                  data-field="publisher"
+                >
+              </div>
+              <div class="meta-row">
+                <span class="meta-tag">Верификатор:</span>
+                <input
+                  type="text"
+                  class="input-inline"
+                  placeholder="Введите имя верификатора..."
+                  value="${escapeHtml(lvl.verifier)}"
+                  data-rank="${lvl.rank}"
+                  data-field="verifier"
+                >
+              </div>
+            </div>
+
+            <div class="card-bottom">
+              <span class="points-text">${lvl.maxPts} pts (100%) / ${lvl.minPts} pts (list%)</span>
+              <div class="card-actions-group">
+                <button type="button" class="move-btn" data-action="move-up" data-rank="${lvl.rank}" title="Поднять выше">↑</button>
+                <button type="button" class="move-btn" data-action="move-down" data-rank="${lvl.rank}" title="Опустить ниже">↓</button>
+                <button type="button" class="victors-btn" data-action="victors" data-rank="${lvl.rank}">
+                  Victors (${lvl.victors.length})
+                </button>
+              </div>
+            </div>
+          `
+          : `
+            <div class="view-level-name ${lvl.name.trim() ? '' : 'is-empty'}">
+              ${lvl.name.trim() ? escapeHtml(lvl.name) : `Свободный слот #${lvl.rank}`}
+            </div>
+
+            <div class="meta-rows">
+              <div class="meta-row">
+                <span class="meta-tag">Создатель:</span>
+                <span class="view-inline-value ${lvl.publisher.trim() ? '' : 'is-empty'}">
+                  ${lvl.publisher.trim() ? escapeHtml(lvl.publisher) : '—'}
+                </span>
+              </div>
+              <div class="meta-row">
+                <span class="meta-tag">Верификатор:</span>
+                <span class="view-inline-value ${lvl.verifier.trim() ? '' : 'is-empty'}">
+                  ${lvl.verifier.trim() ? escapeHtml(lvl.verifier) : '—'}
+                </span>
+              </div>
+            </div>
+
+            <div class="card-bottom">
+              <span class="points-text">${lvl.maxPts} pts (100%) / ${lvl.minPts} pts (list%)</span>
+              <button type="button" class="victors-btn" data-action="victors" data-rank="${lvl.rank}">
+                Victors (${lvl.victors.length})
+              </button>
+            </div>
+          `;
+
+        card.innerHTML = `
+          <div class="rank-cell">#${lvl.rank}</div>
+
+          <div class="thumb-wrapper">
+            ${coverContent}
+            <div class="thumb-overlay-actions">
+              <button type="button" class="thumb-btn" data-action="upload-file" data-rank="${lvl.rank}">Загрузить файл</button>
+              <button type="button" class="thumb-btn" data-action="paste-url" data-rank="${lvl.rank}">Вставить URL</button>
+            </div>
+          </div>
+
+          <div class="demon-details">
+            ${detailsHtml}
+          </div>
+        `;
+
+        listContainer.appendChild(card);
+
+        if (lvl.cover) {
+          const thumbWrapper = card.querySelector('.thumb-wrapper');
+          const imgEl = thumbWrapper ? thumbWrapper.querySelector('img') : null;
+          if (imgEl && thumbWrapper) {
+            applyDominantFrameColor(imgEl, thumbWrapper, lvl.cover);
+          }
+        }
+      });
+    }
+
+    document.getElementById('searchInput').addEventListener('input', (e) => {
+      searchQuery = e.target.value;
+      renderDemonList();
+    });
+
+    document.getElementById('demonList').addEventListener('input', (e) => {
+      if (!isAdmin) return;
+      const target = e.target;
+      const rank = Number(target.dataset.rank);
+      const field = target.dataset.field;
+      if (rank && field) {
+        const lvl = appState.levels.find(l => l.rank === rank);
+        if (lvl) {
+          lvl[field] = target.value;
+          saveState();
+        }
+      }
+    });
+
+    const hiddenFileInput = document.getElementById('hiddenFileInput');
+
+    document.getElementById('demonList').addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-action]');
+      if (!btn) return;
+
+      const action = btn.dataset.action;
+      const rank = Number(btn.dataset.rank);
+      currentEditingRank = rank;
+
+      if (action === 'victors') {
+        openVictorsModal(rank);
+        return;
+      }
+
+      if (!isAdmin) return;
+
+      if (action === 'upload-file') {
+        hiddenFileInput.value = '';
+        hiddenFileInput.click();
+      } else if (action === 'paste-url') {
+        const lvl = appState.levels.find(l => l.rank === rank);
+        document.getElementById('coverModalTitle').textContent = `Ссылка на обложку уровня #${rank}`;
+        document.getElementById('coverUrlInput').value = lvl && lvl.cover.startsWith('http') ? lvl.cover : '';
+        openModal('coverUrlModal');
+      } else if (action === 'move-up') {
+        moveLevel(rank, -1);
+      } else if (action === 'move-down') {
+        moveLevel(rank, 1);
+      }
+    });
+
+    hiddenFileInput.addEventListener('change', (e) => {
+      if (!isAdmin) return;
+      const file = e.target.files[0];
+      if (!file || !currentEditingRank) return;
+
+      const reader = new FileReader();
+      reader.onload = function(event) {
+        const img = new Image();
+        img.onload = function() {
+          const canvas = document.createElement('canvas');
+          const maxWidth = 420;
+          const scale = Math.min(1, maxWidth / img.width);
+          canvas.width = img.width * scale;
+          canvas.height = img.height * scale;
+          const ctx = canvas.getContext('2d');
+          ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+
+          const dataUrl = canvas.toDataURL('image/jpeg', 0.82);
+          const lvl = appState.levels.find(l => l.rank === currentEditingRank);
+          if (lvl) {
+            lvl.cover = dataUrl;
+            saveState();
+            renderDemonList();
+          }
+        };
+        img.src = event.target.result;
+      };
+      reader.readAsDataURL(file);
+    });
+
+    document.getElementById('saveCoverUrlBtn').addEventListener('click', () => {
+      if (!isAdmin || !currentEditingRank) return;
+      const urlVal = document.getElementById('coverUrlInput').value.trim();
+      const lvl = appState.levels.find(l => l.rank === currentEditingRank);
+      if (lvl) {
+        lvl.cover = urlVal;
+        saveState();
+        renderDemonList();
+      }
+      closeModal('coverUrlModal');
+    });
+
+    function openVictorsModal(rank) {
+      currentEditingRank = rank;
+      const lvl = appState.levels.find(l => l.rank === rank);
+      if (!lvl) return;
+      document.getElementById('victorsModalTitle').textContent = `#${rank} ${lvl.name || 'Уровень'} — Прошедшие (100%)`;
+      document.getElementById('addVictorForm').style.display = isAdmin ? 'flex' : 'none';
+      renderVictorsList(lvl);
+      openModal('victorsModal');
+    }
+
+    function renderVictorsList(lvl) {
+      const container = document.getElementById('victorsListContainer');
+      if (!lvl.victors.length) {
+        container.innerHTML = `<p style="font-size: 0.8rem; color: var(--text-muted);">Список прошедших пуст.</p>`;
+        return;
+      }
+      container.innerHTML = lvl.victors.map((v, i) => `
+        <div class="victor-item">
+          <span><strong>${escapeHtml(v)}</strong> — 100%</span>
+          ${isAdmin ? `<button type="button" style="border:none; background:none; color:#dc2626; cursor:pointer; font-weight:700;" data-del-victor="${i}">✕</button>` : ''}
+        </div>
+      `).join('');
+    }
+
+    document.getElementById('addVictorForm').addEventListener('submit', (e) => {
+      e.preventDefault();
+      if (!isAdmin || !currentEditingRank) return;
+      const input = document.getElementById('victorInput');
+      const name = input.value.trim();
+      if (!name) return;
+
+      const lvl = appState.levels.find(l => l.rank === currentEditingRank);
+      if (lvl) {
+        lvl.victors.push(name);
+        saveState();
+        renderVictorsList(lvl);
+        renderDemonList();
+        input.value = '';
+      }
+    });
+
+    document.getElementById('victorsListContainer').addEventListener('click', (e) => {
+      if (!isAdmin) return;
+      const delBtn = e.target.closest('[data-del-victor]');
+      if (delBtn && currentEditingRank) {
+        const idx = Number(delBtn.dataset.delVictor);
+        const lvl = appState.levels.find(l => l.rank === currentEditingRank);
+        if (lvl) {
+          lvl.victors.splice(idx, 1);
+          saveState();
+          renderVictorsList(lvl);
+          renderDemonList();
+        }
+      }
+    });
+
+    function openModal(id) {
+      document.getElementById(id).classList.add('open');
+    }
+
+    function closeModal(id) {
+      document.getElementById(id).classList.remove('open');
+    }
+
+    document.querySelectorAll('[data-close]').forEach(btn => {
+      btn.addEventListener('click', () => closeModal(btn.dataset.close));
+    });
+
+    document.querySelectorAll('.modal-backdrop').forEach(backdrop => {
+      backdrop.addEventListener('click', (e) => {
+        if (e.target === backdrop) backdrop.classList.remove('open');
+      });
+    });
+
+    function escapeHtml(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    // Запуск приложения после загрузки БД
+    (async function boot() {
+      initSpatialWarpBackground();
+      await initializeDataFromDatabase();
+      renderRuler();
+      renderSidebarStaff();
+      renderDemonList();
+    })();
+  </script>
+</body>
+</html>
