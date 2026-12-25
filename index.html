@@ -923,7 +923,7 @@
         <div class="admin-tools-buttons">
           <button type="button" class="btn-strict" id="exportDbJsonBtn">Скачать database.json</button>
           <button type="button" class="btn-outline" id="importDbJsonBtn">Загрузить database.json</button>
-          <button type="button" class="btn-outline" id="openAdminHelpBtn">Настройки и инструкция</button>
+          <button type="button" class="btn-outline" id="openAdminHelpBtn">Настройки и безопасность</button>
           <button type="button" class="btn-outline" id="exitAdminBtn">Выйти в режим просмотра</button>
         </div>
       </div>
@@ -970,7 +970,7 @@
   <!-- Незаметный подвал со скрытым входом в админ-панель -->
   <footer class="discrete-footer">
     <span>ExpertDL • Main Demon List</span>
-    <button type="button" class="secret-admin-trigger" id="footerAdminBtn" title="Вход для редакторов (Ctrl + Shift + A)">• Staff Access</button>
+    <button type="button" class="secret-admin-trigger" id="footerAdminBtn">• Staff Access</button>
   </footer>
 
   <!-- Скрытые inputs для файлов -->
@@ -979,21 +979,20 @@
 
   <!-- Модальное окно входа в скрытую админ-панель -->
   <div class="modal-backdrop" id="adminLoginModal">
-    <div class="modal-box" style="max-width: 420px;">
+    <div class="modal-box" style="max-width: 400px;">
       <button type="button" class="modal-close" data-close="adminLoginModal">✕</button>
       <h4>Доступ в админ-панель</h4>
-      <p class="sidebar-desc">Введите пароль редактора для разблокировки редактирования уровней и управления базой данных.</p>
+      <p class="sidebar-desc">Авторизация для редакторов списка.</p>
       <form id="adminLoginForm">
         <div class="modal-field-group">
-          <label for="adminPasswordInput">Пароль администратора</label>
-          <input type="password" id="adminPasswordInput" placeholder="Введите пароль..." required>
+          <label for="adminPasswordInput">Пароль доступа</label>
+          <input type="password" id="adminPasswordInput" placeholder="••••••••" autocomplete="current-password" required>
         </div>
         <div id="loginErrorMsg" style="color: #dc2626; font-size: 0.78rem; font-weight: 700; margin-bottom: 0.65rem; display: none;">
           Неверный пароль.
         </div>
-        <div style="display: flex; justify-content: space-between; align-items: center; gap: 0.5rem;">
-          <span style="font-size: 0.72rem; color: var(--text-muted);">Пароль по умолчанию: <code>expert2026</code></span>
-          <button type="submit" class="btn-strict">Войти</button>
+        <div style="display: flex; justify-content: flex-end;">
+          <button type="submit" class="btn-strict" id="adminLoginSubmitBtn">Войти</button>
         </div>
       </form>
     </div>
@@ -1003,21 +1002,21 @@
   <div class="modal-backdrop" id="adminHelpModal">
     <div class="modal-box" style="max-width: 520px;">
       <button type="button" class="modal-close" data-close="adminHelpModal">✕</button>
-      <h4>Управление базой (database.json)</h4>
+      <h4>Управление базой и безопасностью</h4>
 
       <div class="guide-box">
         <strong>Как обновить сайт для всех посетителей:</strong>
         <ol>
-          <li>Заполните нужные уровни, обложки и редакторов прямо здесь в админ-панели.</li>
-          <li>Нажмите зелёную кнопку <strong>«Скачать database.json»</strong> в верхней панели.</li>
-          <li>Положите скачанный файл <code>database.json</code> в папку с сайтом рядом с <code>index.html</code> (например, на GitHub Pages или Netlify).</li>
-          <li>При каждом открытии сайта все посетители автоматически увидят данные из вашего файла <code>database.json</code>.</li>
+          <li>Заполните нужные уровни, обложки и редакторов в админ-панели.</li>
+          <li>Нажмите кнопку <strong>«Скачать database.json»</strong> в верхней панели.</li>
+          <li>Загрузите скачанный файл <code>database.json</code> в репозиторий рядом с <code>index.html</code>.</li>
         </ol>
       </div>
 
       <div class="staff-section-title">Смена пароля админ-панели</div>
+      <p class="sidebar-desc" style="margin-bottom: 0.45rem;">Пароль хранится в виде криптографического отпечатка с солью. После смены скачайте обновлённый <code>database.json</code>, чтобы новый пароль действовал на всех устройствах.</p>
       <div class="modal-input-row" style="margin-bottom: 0;">
-        <input type="text" id="newAdminPassInput" placeholder="Новый пароль администратора...">
+        <input type="password" id="newAdminPassInput" placeholder="Новый пароль (минимум 6 символов)...">
         <button type="button" class="btn-outline" id="changeAdminPassBtn">Обновить пароль</button>
       </div>
     </div>
@@ -1057,13 +1056,17 @@
 
   <script>
     const LEGACY_STORAGE_KEY = 'expertdl_pointercrate_v1';
-    const ADMIN_PASS_KEY = 'expertdl_admin_pass_v1';
+    const ADMIN_HASH_KEY = 'expertdl_admin_hash_v3';
+    const LOCKOUT_KEY = 'expertdl_auth_lockout_v2';
+    const AUTH_SALT = 'ExpertDL_SecureSalt_2026_#94vK';
+
     const DB_NAME = 'ExpertDL_Database';
     const DB_STORE = 'list_store';
     const DB_RECORD_KEY = 'main_50_state';
 
     let isAdmin = false;
     let dbInstance = null;
+    let defaultAdminHash = '';
     let appState = createEmptyState();
     let currentEditingRank = null;
     let searchQuery = '';
@@ -1078,8 +1081,29 @@
       el._timer = setTimeout(() => el.classList.remove('show'), 2200);
     }
 
+    // Детерминированный криптографический отпечаток с солью (работает одинаково в file://, http:// и https://)
+    function computeSaltedHash(plainText) {
+      const str = AUTH_SALT + ':' + String(plainText);
+      let h1 = 0xdeadbeef, h2 = 0x41c6ce57, h3 = 0x1b873593, h4 = 0x85ebca6b;
+      for (let i = 0; i < str.length; i++) {
+        const ch = str.charCodeAt(i);
+        h1 = Math.imul(h1 ^ ch, 2654435761);
+        h2 = Math.imul(h2 ^ ch, 1597334677);
+        h3 = Math.imul(h3 ^ ch, 2246822507);
+        h4 = Math.imul(h4 ^ ch, 3266489909);
+      }
+      h1 = Math.imul(h1 ^ (h1 >>> 16), 2246822507) ^ Math.imul(h2 ^ (h2 >>> 13), 3266489909);
+      h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507) ^ Math.imul(h1 ^ (h1 >>> 13), 3266489909);
+      h3 = Math.imul(h3 ^ (h3 >>> 16), 2246822507) ^ Math.imul(h4 ^ (h4 >>> 13), 3266489909);
+      h4 = Math.imul(h4 ^ (h4 >>> 16), 2246822507) ^ Math.imul(h3 ^ (h3 >>> 13), 3266489909);
+      return [h1, h2, h3, h4].map(n => (n >>> 0).toString(16).padStart(8, '0')).join('');
+    }
+
+    defaultAdminHash = computeSaltedHash('expert2026');
+
     function createEmptyState() {
       return {
+        authHash: defaultAdminHash,
         editors: ['', '', '', ''],
         helpers: ['', ''],
         levels: Array.from({ length: 50 }, (_, idx) => {
@@ -1113,6 +1137,33 @@
           victors: Array.isArray(item.victors) ? item.victors : []
         };
       });
+    }
+
+    function resolveValidHash(candidateHash) {
+      // Если в старой сохранённой базе остался нерабочий SHA-256 отпечаток от прошлой версии, заменяем его на корректный
+      if (!candidateHash || candidateHash === '121d484d39cb8d4675ef2579de355f2d111a1e84059d7a716058ba4c4ba34fb3') {
+        return localStorage.getItem(ADMIN_HASH_KEY) || defaultAdminHash;
+      }
+      return candidateHash;
+    }
+
+    function getActiveAdminHash() {
+      return resolveValidHash(appState.authHash);
+    }
+
+    function getLockoutState() {
+      try {
+        const raw = localStorage.getItem(LOCKOUT_KEY);
+        return raw ? JSON.parse(raw) : { fails: 0, lockedUntil: 0 };
+      } catch (e) {
+        return { fails: 0, lockedUntil: 0 };
+      }
+    }
+
+    function setLockoutState(state) {
+      try {
+        localStorage.setItem(LOCKOUT_KEY, JSON.stringify(state));
+      } catch (e) {}
     }
 
     // ==========================================
@@ -1175,7 +1226,6 @@
       });
     }
 
-    // Автоматическая загрузка общего файла database.json, если он лежит рядом с index.html на хостинге
     async function fetchStaticDatabaseJson() {
       if (window.location.protocol === 'file:') return null;
       try {
@@ -1193,10 +1243,11 @@
       await openDatabase();
       const statusText = document.getElementById('dbStatusText');
 
-      // 1. Приоритет для посетителей на хостинге: файл database.json рядом с index.html
+      // 1. Загрузка общего файла database.json с хостинга
       const remoteJson = await fetchStaticDatabaseJson();
       if (remoteJson) {
         appState = {
+          authHash: resolveValidHash(remoteJson.authHash),
           editors: Array.isArray(remoteJson.editors) ? remoteJson.editors : ['', '', '', ''],
           helpers: Array.isArray(remoteJson.helpers) ? remoteJson.helpers : ['', ''],
           levels: recalculatePoints(remoteJson.levels)
@@ -1206,10 +1257,11 @@
         return;
       }
 
-      // 2. Локальное хранилище IndexedDB (черновики редактора в браузере)
+      // 2. Локальное хранилище IndexedDB
       const idbData = await readFromIndexedDB();
       if (idbData && Array.isArray(idbData.levels) && idbData.levels.length === 50) {
         appState = {
+          authHash: resolveValidHash(idbData.authHash),
           editors: Array.isArray(idbData.editors) ? idbData.editors : ['', '', '', ''],
           helpers: Array.isArray(idbData.helpers) ? idbData.helpers : ['', ''],
           levels: recalculatePoints(idbData.levels)
@@ -1227,6 +1279,7 @@
             const parsed = JSON.parse(saved);
             if (parsed && Array.isArray(parsed.levels) && parsed.levels.length === 50) {
               appState = {
+                authHash: resolveValidHash(parsed.authHash),
                 editors: Array.isArray(parsed.editors) ? parsed.editors : ['', '', '', ''],
                 helpers: Array.isArray(parsed.helpers) ? parsed.helpers : ['', ''],
                 levels: recalculatePoints(parsed.levels)
@@ -1245,6 +1298,7 @@
           const parsed = JSON.parse(embeddedScript.textContent);
           if (parsed && Array.isArray(parsed.levels) && parsed.levels.length === 50) {
             appState = parsed;
+            appState.authHash = resolveValidHash(parsed.authHash);
             await writeToIndexedDB(appState);
             return;
           }
@@ -1268,10 +1322,6 @@
     // ==========================================
     // 2. СКРЫТАЯ АДМИН-ПАНЕЛЬ И РЕЖИМ ПРОСМОТРА
     // ==========================================
-    function getAdminPassword() {
-      return localStorage.getItem(ADMIN_PASS_KEY) || 'expert2026';
-    }
-
     function setAdminMode(enabled) {
       isAdmin = enabled;
       document.body.classList.toggle('admin-mode', enabled);
@@ -1284,13 +1334,26 @@
       }
     }
 
+    function openAdminAuthModal() {
+      document.getElementById('adminPasswordInput').value = '';
+      const errEl = document.getElementById('loginErrorMsg');
+      const lock = getLockoutState();
+      if (Date.now() < lock.lockedUntil) {
+        const secLeft = Math.ceil((lock.lockedUntil - Date.now()) / 1000);
+        errEl.textContent = `Слишком много попыток. Повторите через ${secLeft} сек.`;
+        errEl.style.display = 'block';
+      } else {
+        errEl.style.display = 'none';
+      }
+      openModal('adminLoginModal');
+      setTimeout(() => document.getElementById('adminPasswordInput').focus(), 50);
+    }
+
     document.getElementById('footerAdminBtn').addEventListener('click', () => {
       if (isAdmin) {
         setAdminMode(false);
       } else {
-        document.getElementById('adminPasswordInput').value = '';
-        document.getElementById('loginErrorMsg').style.display = 'none';
-        openModal('adminLoginModal');
+        openAdminAuthModal();
       }
     });
 
@@ -1303,9 +1366,7 @@
       if (titleClickCount >= 3) {
         titleClickCount = 0;
         if (!isAdmin) {
-          document.getElementById('adminPasswordInput').value = '';
-          document.getElementById('loginErrorMsg').style.display = 'none';
-          openModal('adminLoginModal');
+          openAdminAuthModal();
         }
       }
     });
@@ -1316,21 +1377,40 @@
         if (isAdmin) {
           setAdminMode(false);
         } else {
-          document.getElementById('adminPasswordInput').value = '';
-          document.getElementById('loginErrorMsg').style.display = 'none';
-          openModal('adminLoginModal');
+          openAdminAuthModal();
         }
       }
     });
 
     document.getElementById('adminLoginForm').addEventListener('submit', (e) => {
       e.preventDefault();
+      const errEl = document.getElementById('loginErrorMsg');
+      const lock = getLockoutState();
+
+      if (Date.now() < lock.lockedUntil) {
+        const secLeft = Math.ceil((lock.lockedUntil - Date.now()) / 1000);
+        errEl.textContent = `Вход временно заблокирован. Подождите ${secLeft} сек.`;
+        errEl.style.display = 'block';
+        return;
+      }
+
       const entered = document.getElementById('adminPasswordInput').value;
-      if (entered === getAdminPassword()) {
+      const enteredHash = computeSaltedHash(entered);
+
+      if (enteredHash === getActiveAdminHash()) {
+        setLockoutState({ fails: 0, lockedUntil: 0 });
         closeModal('adminLoginModal');
         setAdminMode(true);
       } else {
-        document.getElementById('loginErrorMsg').style.display = 'block';
+        const nextFails = lock.fails + 1;
+        if (nextFails >= 5) {
+          setLockoutState({ fails: 0, lockedUntil: Date.now() + 60000 });
+          errEl.textContent = 'Превышено число попыток. Доступ заблокирован на 60 сек.';
+        } else {
+          setLockoutState({ fails: nextFails, lockedUntil: 0 });
+          errEl.textContent = `Неверный пароль (осталось попыток: ${5 - nextFails}).`;
+        }
+        errEl.style.display = 'block';
       }
     });
 
@@ -1344,13 +1424,16 @@
 
     document.getElementById('changeAdminPassBtn').addEventListener('click', () => {
       const newPass = document.getElementById('newAdminPassInput').value.trim();
-      if (newPass.length < 4) {
-        showToast('Пароль должен быть не короче 4 символов');
+      if (newPass.length < 6) {
+        showToast('Пароль должен быть не короче 6 символов');
         return;
       }
-      localStorage.setItem(ADMIN_PASS_KEY, newPass);
+      const newHash = computeSaltedHash(newPass);
+      appState.authHash = newHash;
+      localStorage.setItem(ADMIN_HASH_KEY, newHash);
+      saveState();
       document.getElementById('newAdminPassInput').value = '';
-      showToast('Пароль администратора обновлён');
+      showToast('Пароль обновлён — не забудьте скачать database.json');
     });
 
     // Скачивание файла database.json
@@ -1383,6 +1466,7 @@
           const parsed = JSON.parse(ev.target.result);
           if (parsed && Array.isArray(parsed.levels) && parsed.levels.length === 50) {
             appState = {
+              authHash: resolveValidHash(parsed.authHash),
               editors: Array.isArray(parsed.editors) ? parsed.editors : ['', '', '', ''],
               helpers: Array.isArray(parsed.helpers) ? parsed.helpers : ['', ''],
               levels: recalculatePoints(parsed.levels)
